@@ -189,7 +189,7 @@ function chapter(c) {
   apply();
 }
 function riseAnim() { const t0 = performance.now(); const step = () => { if (S.ch !== 3) return; const k = Math.min(1, (performance.now() - t0) / 3500); S.rise = k * k * (3 - 2 * k); rebuild("gw"); if (k < 1) requestAnimationFrame(step); }; step(); }
-window.APP26 = { chapter, rebuild, S, setRise: k => { S.rise = k; rebuild("gw"); }, setSec: v => { S.sec = v; rebuild("sec"); }, cam, ctr, M };
+window.APP26 = { chapter, rebuild, S, setRise: k => { S.rise = k; rebuild("gw"); }, setSec: v => { S.sec = v; rebuild("sec"); }, cam, ctr, M, render: (sh) => { if (sh !== undefined) { ren.shadowMap.autoUpdate = false; ren.shadowMap.needsUpdate = !!sh; } ren.render(scene, cam); } };
 
 // ── profile (SVG) along the section ──
 function profile() {
@@ -253,6 +253,7 @@ function frame(now) {
     cam.position.copy(ctr.target).addScaledVector(dir, D0); cam.zoom += (camGoal.zoom - cam.zoom) * (k === 1 ? 1 : 0.12); cam.updateProjectionMatrix();
     if (k === 1) camGoal = null;
   }
+  if (window.__manual) return;
   if (!FILM) ctr.update(); ren.render(scene, cam); requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

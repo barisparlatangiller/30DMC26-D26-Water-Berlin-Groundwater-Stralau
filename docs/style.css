@@ -84,3 +84,5 @@ body.film #outro { display: flex; pointer-events: none; }
 /* stills for the series (05_visualizations) */
 body.still #side, body.still #foot, body.still #chap, body.still #card { display: none; }
 body.still #story { top: auto; bottom: 40px; left: 40px; }
+
+body.film #story, body.film #profile { backdrop-filter: none; background: #f8f6f1; }

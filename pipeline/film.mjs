@@ -4,12 +4,12 @@ import { chromium } from "playwright"; import fs from "node:fs"; import http fro
 const W = 1080, H = 1350, FPS = 30, DUR = 30, OUT = "media"; fs.mkdirSync(OUT, { recursive: true });
 const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".f32": "application/octet-stream" };
 http.createServer((q, r) => { let u = decodeURIComponent(new URL(q.url, "http://x").pathname); const f = path.join("docs", u.endsWith("/") ? u + "index.html" : u);
-  if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": T[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); }).listen(8142);
+  if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": T[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); }).listen(+(process.env.PORT || 8142));
 const br = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const p = await br.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
 await p.route(/cdn\.jsdelivr\.net\/npm\/three@0\.160\.0\/(.*)/, r => { const m = r.request().url().match(/three@0\.160\.0\/(.*)$/); r.fulfill({ path: "/home/claude/d25/node_modules/three/" + m[1], contentType: "application/javascript" }); });
 p.on("pageerror", e => console.log("ERR", e.message));
-await p.goto("http://localhost:8142/?film=1"); await p.waitForFunction(() => window.__ready, null, { timeout: 180000 });
+await p.goto(`http://localhost:${process.env.PORT || 8142}/?film=1`); await p.waitForFunction(() => window.__ready, null, { timeout: 180000 });
 await p.evaluate(() => {
   const S = APP26.S, M = APP26.M, st = M.stats, o = document.createElement("div"); o.id = "outro"; document.body.appendChild(o);
   const f1 = v => v.toFixed(1);
@@ -32,16 +32,17 @@ await p.evaluate(() => {
     const k = cl(t, 26.6, 27.4), c = document.querySelector("#outro .c"); c.style.opacity = k; c.style.transform = `translateY(${(1 - k) * 30}px)`;
     document.querySelector("#story").style.opacity = 1 - k; if (S.ch === 2) document.querySelector("#profile").style.opacity = 1 - k;
   };
-  window.__stopAnim = true;
+  window.__stopAnim = true; window.__manual = true; window.__lastCh = -1; window.__n = 0;
 });
 const TEST = process.env.TEST ? process.env.TEST.split(",").map(Number) : null;
-const frames = TEST || Array.from({ length: DUR * FPS }, (_, n) => n / FPS);
+const F0 = +(process.env.F0 || 0), F1 = +(process.env.F1 || DUR * FPS), NAME = process.env.NAME || "day26_city_above_water";
+const frames = TEST || Array.from({ length: F1 - F0 }, (_, n) => (F0 + n) / FPS);
 let ff;
-if (!TEST) ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", `${OUT}/day26_city_above_water.tmp.mp4`], { stdio: ["pipe", "inherit", "inherit"] });
+if (!TEST) ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", `${OUT}/${NAME}.tmp.mp4`], { stdio: ["pipe", "inherit", "inherit"] });
 for (const t of frames) {
-  await p.evaluate(t => FILM(t), t); await p.waitForTimeout(TEST ? 1500 : 25);
+  await p.evaluate(t => { FILM(t); const ch = APP26.S.ch; const sh = ch !== __lastCh || (ch === 2 && __n % 8 === 0) || (ch === 3 && __n % 8 === 0); __lastCh = ch; __n++; APP26.render(sh); }, t); await p.waitForTimeout(TEST ? 300 : 10);
   const buf = await p.screenshot({ type: "jpeg", quality: 92 });
   if (TEST) fs.writeFileSync(`${OUT}/test_${t}.jpg`, buf); else if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once("drain", r));
 }
-if (!TEST) { ff.stdin.end(); await new Promise(r => ff.on("close", r)); fs.renameSync(`${OUT}/day26_city_above_water.tmp.mp4`, `${OUT}/day26_city_above_water.mp4`); }
+if (!TEST) { ff.stdin.end(); await new Promise(r => ff.on("close", r)); fs.renameSync(`${OUT}/${NAME}.tmp.mp4`, `${OUT}/${NAME}.mp4`); }
 await br.close(); process.exit(0);
