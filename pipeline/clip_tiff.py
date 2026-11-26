@@ -36,7 +36,14 @@ def main(path):
     names = [m for m in z.namelist() if re.search(r"\.tiff?$", m, re.I)]
     print("tiffs:", names)
     for name in names:
-        f = z.open(name); raw = f.read()      # zip members are streamed; for very large files read() still fits in a Mac's memory
+        f = z.open(name)
+
+        class Lazy:      # reads only the bytes that are asked for, so a multi-GB TIFF never sits in memory
+            def __getitem__(self, sl):
+                a = sl.start or 0
+                if sl.stop is None: f.seek(a); return f.read(1 << 20)
+                f.seek(a); return f.read(sl.stop - a)
+        raw = Lazy()
         bo = "<" if raw[:2] == b"II" else ">"
         big = struct.unpack(bo + "H", raw[2:4])[0] == 43
         off = struct.unpack(bo + ("Q" if big else "I"), raw[8:16] if big else raw[4:8])[0]

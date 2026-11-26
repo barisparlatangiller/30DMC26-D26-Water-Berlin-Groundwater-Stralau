@@ -71,12 +71,17 @@ def read_any(folder):
     return out
 
 
+def num(col):
+    import pandas as pd
+    return pd.to_numeric(col.astype(str).str.replace(",", ".", regex=False), errors="coerce")
+
+
 def level_col(g, lo=20, hi=50):
     """the attribute holding a groundwater level in m NHN"""
     best = None
     for c in g.columns:
         if c in ("geometry", "_src"): continue
-        v = __import__("pandas").to_numeric(g[c], errors="coerce")
+        v = num(g[c])
         if v.notna().mean() > 0.8 and lo < v.median() < hi:
             if best is None or ("gw" in c.lower() or "hoeh" in c.lower() or "wert" in c.lower() or "gleich" in c.lower()): best = c
     return best
@@ -88,7 +93,7 @@ def surface_from(gs, name):
     for g in gs:
         c = level_col(g)
         if not c: print("  no level attribute in", g["_src"].iloc[0]); continue
-        for geom, v in zip(g.geometry, __import__("pandas").to_numeric(g[c], errors="coerce")):
+        for geom, v in zip(g.geometry, num(g[c])):
             if geom is None or not np.isfinite(v): continue
             geoms = getattr(geom, "geoms", [geom])
             for q in geoms:
@@ -107,11 +112,21 @@ def surface_from(gs, name):
     return zoom(s4, 4, order=1)[:H, :W]
 
 
-print("WFS layers"); GWG = read_any("grundwassergleichen_2020"); ZEH = read_any("zehgw"); GEW = read_any("gewaesser"); WELLS = read_any("grundwassermessstellen")
+print("WFS layers"); GWG = read_any("grundwassergleichen_2020"); ZALL = read_any("zehgw"); WELLS = read_any("grundwassermessstellen")
+ZEH = [g for g in ZALL if "zehgw_linien" in g["_src"].iloc[0]]                 # isolines of the expected highest level (m NHN)
+ZPOLY = [g for g in ZALL if "zehgw_flaechen" in g["_src"].iloc[0]]             # the bands between them, used where the lines do not reach
+GEW = [g for g in ZALL if "gewaesser_fl" in g["_src"].iloc[0]] + read_any("gewaesser")      # open water, as published with the zeHGW map
 gwg = surface_from(GWG, "grundwassergleichen_2020")
 if gwg is not None:
     d = gw - gwg; describe("check_dgm_minus_flurabstand_vs_isolines_m", d, "m (positive = surface from depth map lies higher)")
 zeh = surface_from(ZEH, "zehgw")
+if ZPOLY:
+    zp = ZPOLY[0]; c = level_col(zp)
+    band = rasterize([(geom, float(v)) for geom, v in zip(zp.geometry, num(zp[c])) if geom is not None and np.isfinite(v)],
+                     out_shape=(H, W), transform=from_origin(X0, Y1, 1, 1), fill=np.nan, dtype="float32").astype("float64")
+    band = np.where(np.isfinite(band), band, np.nan)
+    zeh = band if zeh is None else np.where(np.isfinite(zeh), zeh, band)
+    REPORT["zehgw_coverage_pct"] = round(100 * float(np.isfinite(zeh).mean()), 1)
 if zeh is not None:
     zeh = np.where(zeh < gw, gw, zeh)       # where the expected highest level is below today's, keep today's (no "falling" water)
     describe("zehgw_m_nhn", zeh, "m NHN"); describe("rise_to_zehgw_m", zeh - gw, "m")

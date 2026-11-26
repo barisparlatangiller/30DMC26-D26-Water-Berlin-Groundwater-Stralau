@@ -145,6 +145,12 @@ def atom_files(name, url):
                     v = [float(q) for q in l.get("bbox").split()]; b = tuple(v[:4]) if max(v) > 1000 else None
                 b = b or bbox_from_name(h.rsplit("/", 1)[-1]) or eb or bbox_from_name(title)
                 files.append({"url": h, "bbox": b, "title": title.strip()[:120]})
+    # tile size from the grid of tile names (Berlin: DGM1 2 km, LoD2 1 km), not from a guess
+    xs = sorted({int(f["bbox"][0]) for f in files if f["bbox"]})
+    step = min((b_ - a_ for a_, b_ in zip(xs, xs[1:]) if b_ > a_), default=1000)
+    for f in files:
+        if f["bbox"] and f["bbox"][2] - f["bbox"][0] in (1000, 2000) and bbox_from_name(f["url"].rsplit("/", 1)[-1]):
+            x, y = f["bbox"][0], f["bbox"][1]; f["bbox"] = (x, y, x + step, y + step)
     tiled = [f for f in files if f["bbox"]]
     pick = [f for f in tiled if inside_bbox(f["bbox"])] if len(tiled) > 3 else files
     seen = set(); out = []
