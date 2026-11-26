@@ -74,7 +74,7 @@ body.film #story { left: 56px; right: 56px; width: auto; top: auto; bottom: 56px
 body.film #story h2 { font-size: 46px; } body.film #story p { font-size: 22px; line-height: 1.4; }
 body.film #nums b { font-size: 46px; } body.film #nums span { font-size: 17px; }
 body.film #profile { left: 56px; right: 56px; width: auto; min-width: 0; transform: none; bottom: 430px; } body.film #pf { height: 190px; } body.film #profile .lab { font-size: 16px; }
-body.film #scale { right: 56px; top: 360px; bottom: auto; font-size: 17px; } body.film #card { display: none; }
+body.film #scale { left: 56px; right: auto; top: 292px; bottom: auto; font-size: 17px; } body.film #card { display: none; }
 #outro { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(244,241,234,.0); }
 body.film #outro { display: flex; pointer-events: none; }
 #outro .c { background: rgba(250,248,243,.94); border: 1px solid var(--line); padding: 44px 50px; width: 900px; opacity: 0; transform: translateY(30px); }

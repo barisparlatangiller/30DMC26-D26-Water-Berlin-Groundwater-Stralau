@@ -23,11 +23,11 @@ await p.evaluate(() => {
     const ch = t < 7 ? 0 : t < 14 ? 1 : t < 21.5 ? 2 : 3;
     if (S.ch !== ch) { APP26.chapter(ch); }
     const D = 3000, cam = APP26.cam, ctr = APP26.ctr; let az, el, zoom;
-    if (ch === 0) { az = -2.35 + 0.35 * cl(t, 0, 7); el = 0.55; zoom = 1.05 + 0.15 * cl(t, 0, 7); }
-    else if (ch === 1) { az = -2.0 + 0.25 * cl(t, 7, 14); el = 0.55 - 0.22 * cl(t, 7, 9); zoom = 1.2; }
-    else if (ch === 2) { az = 0.62 + 0.2 * cl(t, 14, 21.5); el = 0.42; zoom = 1.25; const k = cl(t, 15, 21); if (Math.abs(S.sec - (0.3 + 0.4 * k)) > 0.004) APP26.setSec(0.3 + 0.4 * k); }
-    else { az = -2.2 + 0.3 * cl(t, 21.5, 30); el = 0.5; zoom = 1.18; }
-    cam.position.set(Math.cos(el) * Math.cos(az) * D, Math.sin(el) * D, Math.cos(el) * Math.sin(az) * -D); cam.zoom = zoom; cam.updateProjectionMatrix(); ctr.target.set(0, 0, 0); cam.lookAt(0, 0, 0);
+    if (ch === 0) { az = -2.35 + 0.35 * cl(t, 0, 7); el = 0.55; zoom = 0.82 + 0.1 * cl(t, 0, 7); }
+    else if (ch === 1) { az = -2.0 + 0.25 * cl(t, 7, 14); el = 0.55 - 0.22 * cl(t, 7, 9); zoom = 0.92; }
+    else if (ch === 2) { az = 0.62 + 0.2 * cl(t, 14, 21.5); el = 0.42; zoom = 0.8; const k = cl(t, 15, 21); if (Math.abs(S.sec - (0.3 + 0.4 * k)) > 0.004) APP26.setSec(0.3 + 0.4 * k); }
+    else { az = -2.2 + 0.3 * cl(t, 21.5, 30); el = 0.5; zoom = 0.9; }
+    cam.position.set(Math.cos(el) * Math.cos(az) * D, Math.sin(el) * D, Math.cos(el) * Math.sin(az) * -D); cam.zoom = zoom; { const dy = ch === 2 ? 165 : 70; cam.setViewOffset(1080, 1350, ch === 2 ? 110 : 0, dy, 1080, 1350); } cam.updateProjectionMatrix(); ctr.target.set(0, 0, 0); cam.lookAt(0, 0, 0);
     if (ch === 3 && M.zehgw) { const r = cl(t, 22.5, 26.5); if (Math.abs(S.rise - r) > 0.01 || (r === 1 && S.rise !== 1)) APP26.setRise(r); }
     const k = cl(t, 26.6, 27.4), c = document.querySelector("#outro .c"); c.style.opacity = k; c.style.transform = `translateY(${(1 - k) * 30}px)`;
     document.querySelector("#story").style.opacity = 1 - k; if (S.ch === 2) document.querySelector("#profile").style.opacity = 1 - k;
