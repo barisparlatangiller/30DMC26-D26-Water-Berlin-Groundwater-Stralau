@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A City Above Water · Berlin Stralau</title>
+<meta name="description" content="#30DayMapChallenge 2026 · Day 26 · Water. The groundwater beneath Rummelsburger Bucht and Stralau in Berlin, from official open data: real LoD2 buildings, terrain and the 2020 groundwater surface in 3D.">
+<link rel="preload" href="fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body class="ch0">
+<canvas id="gl" aria-label="Axonometric 3D model: buildings, terrain and the groundwater beneath them. Drag to turn, scroll to zoom, click a building."></canvas>
+
+<header id="head">
+  <div class="eb">#30DayMapChallenge · Day 26 · Water</div>
+  <h1>A City <em>Above</em> Water</h1>
+  <p class="sub">The city we see. The water we don't.</p>
+  <p class="where">Rummelsburger Bucht &amp; Stralau, Berlin · 2 × 2 km · groundwater 2020</p>
+</header>
+
+<nav id="chap" aria-label="Chapters">
+  <button data-c="0" class="on"><b>01</b><span>The Visible City</span></button>
+  <button data-c="1"><b>02</b><span>The Invisible Water</span></button>
+  <button data-c="2"><b>03</b><span>Architecture Meets Water</span></button>
+  <button data-c="3"><b>04</b><span>When Water Rises</span></button>
+</nav>
+
+<section id="story" aria-live="polite"><div class="k" id="sk"></div><h2 id="st"></h2><p id="sp"></p><div id="nums"></div></section>
+
+<aside id="side">
+  <div class="grp"><div class="lab">Layers</div>
+    <label><input type="checkbox" data-l="bld" checked> Buildings (LoD2)</label>
+    <label><input type="checkbox" data-l="ter" checked> Terrain (DGM1)</label>
+    <label><input type="checkbox" data-l="gw" checked> Groundwater surface 2020</label>
+    <label><input type="checkbox" data-l="wat" checked> Rivers &amp; lakes</label>
+    <label><input type="checkbox" data-l="sec" checked> Cross-section</label>
+    <label id="lzh"><input type="checkbox" data-l="zh"> Highest expected (zeHGW)</label>
+    <label id="lwl"><input type="checkbox" data-l="wells" checked> Monitoring wells</label>
+  </div>
+  <div class="grp"><div class="lab">Groundwater depth below terrain</div><div id="legend"></div></div>
+  <div class="grp"><div class="lab">Vertical exaggeration <b id="vev">×3</b></div><input id="ve" type="range" min="1" max="6" step="1" value="3" aria-label="Vertical exaggeration"></div>
+  <div class="grp"><div class="lab">Section line</div><input id="secp" type="range" min="0" max="1" step="0.005" value="0.47" aria-label="Move the section line"></div>
+</aside>
+
+<div id="card" hidden></div>
+<div id="profile" hidden><div class="lab">Cross-section · terrain, buildings and groundwater <span id="pfve"></span></div><svg id="pf" viewBox="0 0 1000 220" preserveAspectRatio="none"></svg></div>
+<div id="scale"><i></i><span>200 m</span><em id="vel">vertical ×3</em></div>
+
+<footer id="foot">
+  <button id="about" class="pill">How it's made</button>
+  <span>Data: Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen Berlin · Umweltatlas · Geoportal Berlin (dl-de/zero-2-0) · Barış Parlatangiller</span>
+</footer>
+
+<div id="drawer" hidden><div class="in">
+  <button id="dclose" class="x" aria-label="Close">✕</button>
+  <div class="eb">Method &amp; sources</div><h2>How the water was made visible</h2>
+  <div id="method"></div>
+</div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>

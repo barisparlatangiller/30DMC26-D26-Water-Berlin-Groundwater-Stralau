@@ -1,0 +1,21 @@
+<p>Everything on this page is official open data of the State of Berlin, clipped to a 2 × 2 km square around the Stralau peninsula and Rummelsburger Bucht (ETRS89 / UTM 33N, EPSG:25833: x 395 700–397 700, y 5 816 300–5 818 300). Nothing is modelled or invented: the buildings, roofs, terrain and groundwater levels are the published ones.</p>
+<h3>What you see</h3>
+<ul>
+<li><b>Buildings:</b> Berlin's LoD2 CityGML model with the original roof and wall surfaces and building IDs.</li>
+<li><b>Terrain:</b> DGM1, the 1 m digital terrain model, shown here on a 4 m grid.</li>
+<li><b>Groundwater surface 2020:</b> terrain minus the Flurabstand 2020 map (depth of the groundwater below ground, Umweltatlas), on a 1 m grid. The surface is the top of the water held in the pores of sand and gravel, not an underground lake. It is coloured by depth below terrain in five classes.</li>
+<li><b>Highest expected groundwater level (zeHGW):</b> where the Umweltatlas publishes it, compared with the 2020 surface in chapter 04.</li>
+<li><b>Cross-section:</b> a vertical cut along a north–south line, from the terrain and groundwater grids and the LoD2 footprints.</li>
+</ul>
+<h3>How the numbers are made</h3>
+<p>Depth classes and percentages refer to land only; open water is left out. The depth under a building is the median of the 1 m depth cells inside its footprint. Vertical exaggeration is shown with every view (×3 by default, ×12 in the profile); horizontal scale is true.</p>
+<p><b>Limits.</b> The groundwater maps are interpolations from monitoring wells for one reference date (May 2020) and change from year to year. A shallow groundwater surface is not proof of wet basements or building damage; buildings may be sealed or built for it. The zeHGW is a planning value, not a forecast.</p>
+<h3>Sources</h3>
+<table><tr><th>Dataset</th><th>Source</th><th>Licence</th></tr>
+<tr><td>Flurabstand des Grundwassers 2020 (Umweltatlas)</td><td>gdi.berlin.de/data/ua_flurabstand_2020 (ATOM)</td><td>dl-de/zero-2-0</td></tr>
+<tr><td>Grundwassergleichen 2020 (Umweltatlas)</td><td>Geoportal Berlin, WFS</td><td>dl-de/zero-2-0</td></tr>
+<tr><td>Zu erwartender höchster Grundwasserstand (zeHGW)</td><td>Geoportal Berlin, WFS</td><td>dl-de/zero-2-0</td></tr>
+<tr><td>DGM1 digital terrain model</td><td>gdi.berlin.de/data/dgm1 (ATOM)</td><td>dl-de/zero-2-0</td></tr>
+<tr><td>LoD2 3D building model</td><td>gdi.berlin.de/data/a_lod2 (ATOM)</td><td>dl-de/zero-2-0</td></tr>
+<tr><td>Gewässerverzeichnis (rivers and lakes)</td><td>Geoportal Berlin, WFS</td><td>dl-de/zero-2-0</td></tr></table>
+<p class="fine">Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen Berlin / Senatsverwaltung für Mobilität, Verkehr, Klimaschutz und Umwelt. Map, code and data: Barış Parlatangiller, made with Claude. <a href="https://github.com/barisparlatangiller/30DMC26-D26-Water-Berlin-Groundwater-Stralau" target="_blank" rel="noopener">GitHub</a> · <a href="https://barisparlatangiller.github.io/" target="_blank" rel="noopener">all 30 maps</a></p>
