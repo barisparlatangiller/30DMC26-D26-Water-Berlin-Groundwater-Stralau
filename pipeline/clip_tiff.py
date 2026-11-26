@@ -31,12 +31,73 @@ def packbits(d):
     return bytes(o)
 
 
+class Need(Exception):
+    pass
+
+
+class Stream:
+    """reads a zip member through `unzip -p` in passes; each pass collects the byte ranges asked for so far, then stops early"""
+    def __init__(self, zpath, member):
+        self.z, self.m, self.cache, self.want = str(zpath), member, {}, set()
+
+    def seek(self, a): self.pos = a
+
+    def read(self, n):
+        a = self.pos
+        for (s0, n0), b in self.cache.items():
+            if s0 <= a and a + n <= s0 + n0 and len(b) >= a - s0 + n: return b[a - s0:a - s0 + n]
+            if s0 <= a < s0 + n0 and len(b) < n0 and a + n > s0 + len(b): return b[a - s0:]      # end of file
+        self.want.add((a, max(n, 8 << 20) if n < (1 << 20) else n)); raise Need()      # small reads: take 8 MB around them, saves passes
+
+    def missing(self, ranges):
+        return [(a, n) for a, n in ranges if not any(s0 <= a and a + n <= s0 + n0 for s0, n0 in self.cache)]
+
+    def fetch(self):
+        import subprocess
+        want = sorted(self.want); self.want = set()
+        if not want: return
+        print(f"  reading {len(want)} pieces from the zip (one pass through the file) ...", flush=True)
+        p = subprocess.Popen(["unzip", "-p", self.z, self.m], stdout=subprocess.PIPE, bufsize=1 << 22)
+        pos, i, buf = 0, 0, {}
+        end = max(a + n for a, n in want)
+        while pos < end:
+            chunk = p.stdout.read(1 << 22)
+            if not chunk: break
+            c1 = pos + len(chunk)
+            for a, n in want:
+                if a < c1 and a + n > pos:
+                    lo, hi = max(a, pos), min(a + n, c1)
+                    buf.setdefault((a, n), bytearray()).extend(chunk[lo - pos:hi - pos])
+            pos = c1
+        p.kill()
+        for k, v in buf.items(): self.cache[k] = bytes(v)
+
+
 def main(path):
-    path = Path(path); z = zipfile.ZipFile(path)
-    names = [m for m in z.namelist() if re.search(r"\.tiff?$", m, re.I)]
+    path = Path(path); tmp = None
+    if path.suffix.lower() in (".tif", ".tiff"):
+        opener, names = (lambda n: open(path, "rb")), [path.name]
+    else:
+        z = zipfile.ZipFile(path); names = [m for m in z.namelist() if re.search(r"\.tiff?$", m, re.I)]
+        try:
+            z.open(names[0]).close(); opener = z.open
+        except NotImplementedError:          # Deflate64 (big zips made on Windows): stream it through macOS unzip, nothing is written to disk
+            opener = lambda n: Stream(path, n)
     print("tiffs:", names)
     for name in names:
-        f = z.open(name)
+        f = opener(name)
+        if isinstance(f, Stream):
+            while True:
+                try:
+                    clip_one(f, name, path); break
+                except Need:
+                    f.fetch()
+        else:
+            clip_one(f, name, path)
+
+
+def clip_one(f, name, path):
+    if True:
 
         class Lazy:      # reads only the bytes that are asked for, so a multi-GB TIFF never sits in memory
             def __getitem__(self, sl):
@@ -55,7 +116,8 @@ def main(path):
             e = raw[p + k * esz:p + (k + 1) * esz]
             tag, typ = struct.unpack(bo + "HH", e[:4]); cnt = struct.unpack(bo + ("Q" if big else "I"), e[4:12] if big else e[4:8])[0]
             vb = e[12:20] if big else e[8:12]; sz = sizes.get(typ, 1) * cnt
-            data = vb[:sz] if sz <= len(vb) else raw[struct.unpack(bo + ("Q" if big else "I"), vb)[0]:][:sz]
+            o_ = struct.unpack(bo + ("Q" if big else "I"), vb)[0] if sz > len(vb) else 0
+            data = vb[:sz] if sz <= len(vb) else raw[o_:o_ + sz]
             if typ == 2: T[tag] = data.rstrip(b"\0").decode("latin1"); continue
             fm = fmts.get(typ, "B"); T[tag] = list(struct.unpack(bo + fm * cnt, data[:struct.calcsize(bo + fm * cnt)]))
         W, H = T[256][0], T[257][0]; bps = T.get(258, [32])[0]; comp = T.get(259, [1])[0]; pred = T.get(317, [1])[0]; sf = T.get(339, [3])[0]
@@ -86,6 +148,14 @@ def main(path):
                         o[r * w * bpp + x * bpp + (k if bo == ">" else bpp - 1 - k)] = row[k * w + x]
             return bytes(o)
 
+        if isinstance(f, Stream):          # ask for every needed strip/tile in one pass
+            if 322 in T:
+                tw, th = T[322][0], T[323][0]; tx = -(-W // tw)
+                idx = [ty_ * tx + tx_ for ty_ in range(r0 // th, (r1 - 1) // th + 1) for tx_ in range(c0 // tw, (c1 - 1) // tw + 1)]; offs, cnts = T[324], T[325]
+            else:
+                rps = T.get(278, [H])[0]; idx = list(range(r0 // rps, (r1 - 1) // rps + 1)); offs, cnts = T[273], T[279]
+            miss = f.missing([(offs[i], cnts[i]) for i in idx])
+            if miss: f.want.update(miss); raise Need()
         if 322 in T:      # tiled
             tw, th = T[322][0], T[323][0]; offs, cnts = T[324], T[325]; tx = -(-W // tw)
             for ty_ in range(r0 // th, (r1 - 1) // th + 1):
@@ -112,6 +182,7 @@ def main(path):
                    "source": f"{path.name}/{name}", "tags": {k: (v if not isinstance(v, list) or len(v) < 20 else f"{len(v)} values") for k, v in T.items() if k not in (273, 279, 324, 325)}},
                   open(str(stem) + ".json", "w"), indent=1, default=str)
         print("→", str(stem) + ".f32", f"{OW}×{OH}")
+
 
 
 if __name__ == "__main__":

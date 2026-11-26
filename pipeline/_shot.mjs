@@ -1,0 +1,12 @@
+import { chromium } from "playwright"; import fs from "node:fs"; import http from "node:http"; import path from "node:path";
+const ROOT = process.argv[2], OUT = process.argv[3], CH = +(process.argv[4] || 0);
+const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".f32": "application/octet-stream" };
+const srv = http.createServer((q, r) => { let u = decodeURIComponent(new URL(q.url, "http://x").pathname); const f = path.join(ROOT, u.endsWith("/") ? u + "index.html" : u);
+  if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": T[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); }).listen(8141);
+const br = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const p = await br.newPage({ viewport: { width: 1440, height: 900 } });
+await p.route(/cdn\.jsdelivr\.net\/npm\/three@0\.160\.0\/(.*)/, r => { const m = r.request().url().match(/three@0\.160\.0\/(.*)$/); r.fulfill({ path: "/home/claude/d25/node_modules/three/" + m[1], contentType: "application/javascript" }); });
+const errs = []; p.on("pageerror", e => errs.push(e.message)); p.on("console", m => m.type() === "error" && errs.push(m.text()));
+await p.goto("http://localhost:8141/"); await p.waitForFunction(() => window.__ready, null, { timeout: 120000 });
+await p.evaluate(c => APP26.chapter(c), CH); await p.waitForTimeout(CH === 3 ? 4200 : 1800);
+await p.screenshot({ path: OUT, type: "jpeg", quality: 82 }); console.log("errors", errs); await br.close(); srv.close(); process.exit(0);

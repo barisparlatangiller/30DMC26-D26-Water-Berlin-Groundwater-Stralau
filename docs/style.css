@@ -81,3 +81,6 @@ body.film #outro { display: flex; pointer-events: none; }
 #outro h2 { font: 400 64px/1.02 "Instrument Serif", Georgia, serif; margin: 10px 0 18px; } #outro p { font-size: 24px; color: #3b444b; margin: 0 0 22px; }
 #outro .g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; } #outro .g b { display: block; font: 400 60px/1 "Instrument Serif", Georgia, serif; color: var(--deep); } #outro .g span { font-size: 18px; color: var(--mut); }
 #outro .f { font-size: 16px; color: var(--mut); margin-top: 22px; }
+/* stills for the series (05_visualizations) */
+body.still #side, body.still #foot, body.still #chap, body.still #card { display: none; }
+body.still #story { top: auto; bottom: 40px; left: 40px; }

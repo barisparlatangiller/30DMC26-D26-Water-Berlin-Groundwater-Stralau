@@ -1,0 +1,46 @@
+{
+ "w": 2000,
+ "h": 2000,
+ "nx": 500,
+ "ny": 500,
+ "res": 4,
+ "zbase": 19.0,
+ "zehgw": true,
+ "wells": [],
+ "water_area_pct": 23.6,
+ "bbox_25833": [
+  395700,
+  5816300,
+  397700,
+  5818300
+ ],
+ "stats": {
+  "terrain": {
+   "unit": "m NHN (DHHN2016)",
+   "cells": 4000000,
+   "valid": 4000000,
+   "min": 29.87,
+   "median": 34.66,
+   "max": 44.01
+  },
+  "depth": {
+   "min": -2.38,
+   "median": 2.35,
+   "max": 11.22
+  },
+  "shallow_pct": 29.2,
+  "class_pct": [
+   2.1,
+   27.1,
+   53.9,
+   12.3,
+   4.6
+  ],
+  "bld_shallow_pct": 12.8,
+  "bld_depth_median": 2.56,
+  "rise_median": 0.6,
+  "rise_max": 0.97,
+  "rise_shallow_pct": 11.7
+ },
+ "method_html": "<p>Everything on this page is official open data of the State of Berlin, clipped to a 2 \u00d7 2 km square around the Stralau peninsula and Rummelsburger Bucht (ETRS89 / UTM 33N, EPSG:25833: x 395 700\u2013397 700, y 5 816 300\u20135 818 300). Nothing is modelled or invented: the buildings, roofs, terrain and groundwater levels are the published ones.</p>\n<h3>What you see</h3>\n<ul>\n<li><b>Buildings:</b> Berlin's LoD2 CityGML model with the original roof and wall surfaces and building IDs.</li>\n<li><b>Terrain:</b> DGM1, the 1 m digital terrain model, shown here on a 4 m grid.</li>\n<li><b>Groundwater surface 2020:</b> terrain minus the Flurabstand 2020 map (depth of the groundwater below ground, Umweltatlas), on a 1 m grid. The surface is the top of the water held in the pores of sand and gravel, not an underground lake. It is coloured by depth below terrain in five classes.</li>\n<li><b>Highest expected groundwater level (zeHGW):</b> where the Umweltatlas publishes it, compared with the 2020 surface in chapter 04.</li>\n<li><b>Cross-section:</b> a vertical cut along a north\u2013south line, from the terrain and groundwater grids and the LoD2 footprints.</li>\n</ul>\n<h3>How the numbers are made</h3>\n<p>Depth classes and percentages refer to land only; open water is left out. The depth under a building is the median of the 1 m depth cells inside its footprint. Vertical exaggeration is shown with every view (\u00d73 by default, \u00d712 in the profile); horizontal scale is true.</p>\n<p><b>Limits.</b> The groundwater maps are interpolations from monitoring wells for one reference date (May 2020) and change from year to year. A shallow groundwater surface is not proof of wet basements or building damage; buildings may be sealed or built for it. The zeHGW is a planning value, not a forecast.</p>\n<h3>Sources</h3>\n<table><tr><th>Dataset</th><th>Source</th><th>Licence</th></tr>\n<tr><td>Flurabstand des Grundwassers 2020 (Umweltatlas)</td><td>gdi.berlin.de/data/ua_flurabstand_2020 (ATOM)</td><td>dl-de/zero-2-0</td></tr>\n<tr><td>Grundwassergleichen 2020 (Umweltatlas)</td><td>Geoportal Berlin, WFS</td><td>dl-de/zero-2-0</td></tr>\n<tr><td>Zu erwartender h\u00f6chster Grundwasserstand (zeHGW)</td><td>Geoportal Berlin, WFS</td><td>dl-de/zero-2-0</td></tr>\n<tr><td>DGM1 digital terrain model</td><td>gdi.berlin.de/data/dgm1 (ATOM)</td><td>dl-de/zero-2-0</td></tr>\n<tr><td>LoD2 3D building model</td><td>gdi.berlin.de/data/a_lod2 (ATOM)</td><td>dl-de/zero-2-0</td></tr>\n<tr><td>Gew\u00e4sserverzeichnis (rivers and lakes)</td><td>Geoportal Berlin, WFS</td><td>dl-de/zero-2-0</td></tr></table>\n<p class=\"fine\">Senatsverwaltung f\u00fcr Stadtentwicklung, Bauen und Wohnen Berlin / Senatsverwaltung f\u00fcr Mobilit\u00e4t, Verkehr, Klimaschutz und Umwelt. Map, code and data: Bar\u0131\u015f Parlatangiller, made with Claude. <a href=\"https://github.com/barisparlatangiller/30DMC26-D26-Water-Berlin-Groundwater-Stralau\" target=\"_blank\" rel=\"noopener\">GitHub</a> \u00b7 <a href=\"https://barisparlatangiller.github.io/\" target=\"_blank\" rel=\"noopener\">all 30 maps</a></p>\n"
+}

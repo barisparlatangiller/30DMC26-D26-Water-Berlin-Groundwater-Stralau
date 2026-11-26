@@ -2,5 +2,4 @@ node_modules
 raw/
 build/
 media/
-# test data only until the real Berlin data is processed
-docs/data/
+pipeline/_shot.mjs

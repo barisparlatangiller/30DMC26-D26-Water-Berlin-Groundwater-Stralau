@@ -22,9 +22,9 @@ REPORT = {}
 
 
 def grid_f32(stem):
-    m = json.load(open(f"{stem}.json")); a = np.fromfile(f"{stem}.f32", "<f4").reshape(m["height"], m["width"]).astype("float64")
+    m = json.load(open(f"{stem}.json" if Path(f"{stem}.json").exists() else f"{stem}.f32.json")); a = np.fromfile(f"{stem}.f32", "<f4").reshape(m["height"], m["width"]).astype("float64")
     if m.get("nodata") is not None: a[a == m["nodata"]] = np.nan
-    a[a < -9000] = np.nan
+    a[(a < -9000) | (a > 900)] = np.nan          # 999 = no usable quaternary aquifer (Umweltatlas code)
     return a, m
 
 
@@ -54,7 +54,18 @@ fl_stem = sorted(glob.glob(str(RAW / "*lurabstand*_studyarea.f32")))[0].replace(
 fl, fm = grid_f32(fl_stem); depth = to_1m(fl, fm)
 describe("depth_below_terrain_m", depth, "m below terrain (Flurabstand 2020)")
 gw = dgm - depth                                   # groundwater surface, m NHN
-describe("groundwater_surface_m_nhn", gw, "m NHN")
+describe("groundwater_surface_m_nhn_raw", gw, "m NHN")
+# The depth map was made on an older terrain model; where today's DGM1 has new cuts or fills (rail cuttings, building pits,
+# embankments) "terrain − depth" makes spikes that a groundwater surface cannot have. Replace cells that differ more than
+# 0.75 m from the 28 m median of their surroundings by that median. Depth statistics keep using the published depth map.
+from scipy.ndimage import median_filter, distance_transform_edt
+g4 = np.nanmedian(gw.reshape(H // 4, 4, W // 4, 4), axis=(1, 3))
+bad4 = ~np.isfinite(g4); idx = distance_transform_edt(bad4, return_distances=False, return_indices=True); g4f = g4[tuple(idx)]
+gs = zoom(median_filter(g4f, size=7), 4, order=1)[:H, :W]
+spike = np.isfinite(gw) & (np.abs(gw - gs) > 0.75)
+REPORT["spike_cells_pct"] = round(100 * float(spike.sum()) / float(np.isfinite(gw).sum()), 2)
+gw = np.where(spike, gs, gw)
+describe("groundwater_surface_m_nhn", gw, "m NHN (spikes from terrain changes replaced by the local median)")
 
 
 # 2) vector layers from the WFS (GeoJSON or GML, whatever the service gave)
@@ -253,7 +264,7 @@ st = {"terrain": REPORT["terrain_m_nhn"], "depth": {k: round(float(v), 2) for k,
       "shallow_pct": REPORT["shallow_pct"], "class_pct": REPORT["class_pct"], "bld_shallow_pct": REPORT["buildings"]["pct_lt_2m"], "bld_depth_median": REPORT["buildings"]["median_depth"]}
 if zeh is not None:
     rr = (zeh - gw)[land]; dz = (dgm - zeh)[land]
-    st.update({"rise_median": round(float(np.nanmedian(rr)), 2), "rise_max": round(float(np.nanmax(rr)), 2), "rise_shallow_pct": round(100 * float(np.nanmean(dz < 1)), 1)})
+    st.update({"rise_median": round(float(np.nanmedian(rr)), 2), "rise_max": round(float(np.nanpercentile(rr, 99)), 2), "rise_shallow_pct": round(100 * float(np.nanmean(dz < 1)), 1)})
 METHOD = open("pipeline/method.html").read() if Path("pipeline/method.html").exists() else ""
 json.dump({"w": W, "h": H, "nx": W // 4, "ny": H // 4, "res": 4, "zbase": zbase, "zehgw": zeh is not None, "wells": wells, "water_area_pct": REPORT["water_area_pct"],
            "bbox_25833": [X0, Y0, X1, Y1], "stats": st, "method_html": METHOD}, open(WEB / "meta.json", "w"), indent=1)

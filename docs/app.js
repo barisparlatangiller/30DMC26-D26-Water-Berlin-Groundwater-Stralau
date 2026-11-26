@@ -38,7 +38,7 @@ const matW = new THREE.MeshLambertMaterial({ color: 0x8fb1c4, transparent: true,
 const matSoil = new THREE.MeshLambertMaterial({ color: 0xcfc5b2, side: THREE.DoubleSide });
 const matSat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.94 });
 const matGW = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false });
-const matZH = new THREE.MeshLambertMaterial({ color: 0x9be7f2, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
+const matZH = new THREE.MeshBasicMaterial({ color: 0x0b4f78, wireframe: true, transparent: true, opacity: 0.18 });
 const matSecSoil = new THREE.MeshLambertMaterial({ color: 0xbfb39c, side: THREE.DoubleSide });
 const matSecSat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 const deepC = new THREE.Color("#0b3f66"), cyC = new THREE.Color("#33c3dd");
@@ -85,8 +85,8 @@ const gwAt = (x, y) => { const c = Math.min(NX - 1, Math.max(0, Math.round(x / R
 
 function buildings() {
   const pos = [], ids = [];
-  const tri = (ring, b) => {          // fan-triangulate planar LoD2 polygons (roofs and walls are planar and convex enough at this scale)
-    const pts = ring.map(p => P(p[0], p[1], p[2]));
+  const tri = (ring, b) => {          // buildings keep their true height on the exaggerated ground
+    const z0 = BLD[b].z0, pts = ring.map(p => P(p[0], p[1], z0 + (p[2] - z0) / S.ve));
     if (pts.length > 4) {             // ear clipping in the polygon's own plane for concave roofs
       const n = new THREE.Vector3(); for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length]; n.x += (a.y - c.y) * (a.z + c.z); n.y += (a.z - c.z) * (a.x + c.x); n.z += (a.x - c.x) * (a.y + c.y); }
       const ax = Math.abs(n.x) > Math.abs(n.y) && Math.abs(n.x) > Math.abs(n.z) ? 0 : Math.abs(n.y) > Math.abs(n.z) ? 1 : 2;
@@ -154,10 +154,11 @@ function apply() {
   G.wells.visible = !!L.wells && S.ch === 1; if (G.zh) G.zh.visible = !!L.zh;
   CLIP.constant = S.sec * M.w - W2;
   [matT, matB, matW, matSoil, matSat, matGW, matZH].forEach(m => { m.clippingPlanes = cut ? [CLIP] : []; m.needsUpdate = true; });
-  matT.opacity = S.ch === 1 ? 0.28 : 1; matT.transparent = S.ch === 1; matT.depthWrite = S.ch !== 1;
-  matB.opacity = S.ch === 1 ? 0.35 : 1; matB.transparent = S.ch === 1;
-  matW.opacity = S.ch === 1 ? 0.35 : 0.92;
-  $("#vev").textContent = "×" + S.ve; $("#vel").textContent = S.ve === 1 ? "no vertical exaggeration" : `vertical ×${S.ve}`; $("#pfve").textContent = `· vertical ×${S.ve * 4}`;
+  const ghost = S.ch === 1 || S.ch === 3;            // see through the city to the water below
+  matT.opacity = ghost ? 0.16 : 1; matT.transparent = ghost; matT.depthWrite = !ghost;
+  matB.opacity = ghost ? 0.22 : 1; matB.transparent = ghost; matB.depthWrite = !ghost;
+  matW.opacity = ghost ? 0.25 : 0.92; matGW.opacity = ghost ? 0.95 : 0.78;
+  $("#vev").textContent = "×" + S.ve; $("#vel").textContent = S.ve === 1 ? "no vertical exaggeration" : `ground & water ×${S.ve} · buildings true height`; 
   profile();
 }
 
@@ -170,9 +171,9 @@ const CH = [
   { k: "02 · The invisible water", t: "A second surface, just below", p: `Under the streets the sand is full of water. The 2020 groundwater surface lies at a median of ${f1(ST.depth.median)} m below ground; ${ST.shallow_pct}% of the land has groundwater within 2 m. It is water held in the pores of sand and gravel, not an underground lake.`,
     n: [[f1(ST.depth.median) + " m", "median depth to groundwater"], [ST.shallow_pct + "%", "of the land within 2 m"], [f1(ST.depth.min) + "–" + f1(ST.depth.max) + " m", "range of depths"]], cam: [-0.62, 0.42, 0.72], z: 1.15 },
   { k: "03 · Architecture meets water", t: "Cut through the peninsula", p: `A vertical section through terrain, buildings and groundwater. Move the line on the right. Under ${ST.bld_shallow_pct}% of the building footprints the groundwater is less than 2 m below the ground; that is where basements meet the water table.`,
-    n: [[ST.bld_shallow_pct + "%", "of buildings over groundwater < 2 m"], [f1(ST.bld_depth_median) + " m", "median depth under buildings"], ["×" + (S.ve * 4), "vertical scale in the profile"]], cam: [0.8, 0.42, 0.62], z: 1.25 },
-  { k: "04 · When water rises", t: "The highest level to expect", p: M.zehgw ? `Berlin's zeHGW map gives the highest groundwater level to expect. Here it lies a median of ${f1(ST.rise_median)} m above the 2020 surface, at most ${f1(ST.rise_max)} m. Watch the surface rise; ${ST.rise_shallow_pct}% of the land would then have groundwater within 1 m.` : "The expected highest groundwater level (zeHGW) is not available for this area in the open data.",
-    n: M.zehgw ? [[f1(ST.rise_median) + " m", "median rise to zeHGW"], [f1(ST.rise_max) + " m", "largest rise"], [ST.rise_shallow_pct + "%", "of land within 1 m at zeHGW"]] : [], cam: [-0.6, 0.38, 0.75], z: 1.2 }];
+    n: [[ST.bld_shallow_pct + "%", "of buildings over groundwater < 2 m"], [f1(ST.bld_depth_median) + " m", "median depth under buildings"], ["×6", "ground & water scale; buildings true"]], cam: [0.97, 0.22, 0.12], z: 1.9, ve: 6 },
+  { k: "04 · When water rises", t: "The highest level to expect", p: M.zehgw ? `Berlin's zeHGW map gives the highest groundwater level to expect. Here it lies a median of ${f1(ST.rise_median)} m above the 2020 surface, up to about ${f1(ST.rise_max)} m in most places. Watch the surface rise; ${ST.rise_shallow_pct}% of the land would then have groundwater within 1 m.` : "The expected highest groundwater level (zeHGW) is not available for this area in the open data.",
+    n: M.zehgw ? [[f1(ST.rise_median) + " m", "median rise to zeHGW"], [f1(ST.rise_max) + " m", "rise on 99% of the land, at most"], [ST.rise_shallow_pct + "%", "of land within 1 m at zeHGW"]] : [], cam: [-0.6, 0.38, 0.75], z: 1.2 }];
 let camGoal = null;
 function chapter(c) {
   S.ch = c; document.body.className = "ch" + c + (FILM ? " film" : "");
@@ -183,6 +184,7 @@ function chapter(c) {
   S.layers.zh = c === 3 ? 1 : 0; document.querySelector('[data-l="zh"]').checked = !!S.layers.zh;
   if (c !== 3 && S.rise) { S.rise = 0; rebuild("gw"); }
   if (c === 3 && ZH) riseAnim();
+  const ve = h.ve || 3; if (ve !== S.ve) { S.ve = ve; $("#ve").value = ve; rebuild(); }
   camGoal = { dir: new THREE.Vector3(...h.cam).normalize(), zoom: h.z, t0: performance.now() };
   apply();
 }
@@ -194,12 +196,13 @@ function profile() {
   if (S.ch !== 2) return; const x = S.sec * M.w, n = 400, sv = $("#pf"); const zs = [], gs = [], bs = [];
   for (let k = 0; k <= n; k++) { const y = k / n * M.h; zs.push(at(TER, x, y)); gs.push(gwAt(x, y)); }
   BLD.forEach(b => { b.g.forEach(r => { const xs = r.map(p => p[0]); if (Math.min(...xs) <= x && Math.max(...xs) >= x) { const ys = r.map(p => p[1]); bs.push([Math.min(...ys), Math.max(...ys), b.z0, b.z1]); } }); });
-  const zmin = Math.min(...gs.filter(isFinite), ...zs) - 2, zmax = Math.max(...zs, ...bs.map(b => b[3])) + 2, VE = S.ve * 4;
+  const zmin = Math.min(...gs.filter(isFinite), ...zs) - 2, zmax = Math.max(...zs) + 3, VE = S.ve * 4;
   const X = y => y / M.h * 1000, Y = z => 210 - (z - zmin) / Math.max(1, (zmax - zmin)) * 200;
+  $("#pfve").textContent = `· ground & water ×${Math.round((200 / (zmax - zmin)) / (1000 / M.h) * (sv.clientWidth / 1000) / (sv.clientHeight / 220))} · buildings true height`;
   const pts = (a) => a.map((z, k) => `${X(k / n * M.h).toFixed(1)},${Y(isFinite(z) ? z : zmin).toFixed(1)}`).join(" ");
   sv.innerHTML = `<polygon points="0,220 ${pts(gs)} 1000,220" fill="url(#gg)"/><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#33c3dd"/><stop offset="1" stop-color="#0b3f66"/></linearGradient></defs>
     <polygon points="${pts(gs)} ${pts(zs).split(" ").reverse().join(" ")}" fill="#d8cfbd"/>
-    ${bs.map(b => `<rect x="${X(b[0])}" y="${Y(b[3])}" width="${Math.max(1, X(b[1]) - X(b[0]))}" height="${Y(b[2]) - Y(b[3])}" fill="#fff" stroke="#1d2327" stroke-width=".6"/>`).join("")}
+    ${bs.map(b => { const hp = (b[3] - b[2]) * 1000 / M.h; return `<rect x="${X(b[0])}" y="${Y(b[2]) - hp}" width="${Math.max(1, X(b[1]) - X(b[0]))}" height="${hp}" fill="#fff" stroke="#1d2327" stroke-width=".6"/>`; }).join("")}
     <polyline points="${pts(zs)}" fill="none" stroke="#1d2327" stroke-width="1.2"/><polyline points="${pts(gs)}" fill="none" stroke="#0b4f78" stroke-width="1.4" stroke-dasharray="4 3"/>
     <text x="6" y="14" font-size="11" font-family="JetBrains Mono" fill="#6b7177">S</text><text x="986" y="14" font-size="11" font-family="JetBrains Mono" fill="#6b7177">N</text>
     <text x="6" y="${Y(zmax - 1) + 12}" font-size="10" font-family="JetBrains Mono" fill="#6b7177">${zmax.toFixed(0)} m NHN</text><text x="6" y="206" font-size="10" font-family="JetBrains Mono" fill="#6b7177">${zmin.toFixed(0)} m</text>`;
