@@ -1,4 +1,6 @@
 node_modules
 raw/
 build/
-docs/data/   # test data only until the real Berlin data is processed
+media/
+# test data only until the real Berlin data is processed
+docs/data/
